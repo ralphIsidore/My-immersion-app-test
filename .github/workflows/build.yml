@@ -1,1 +1,39 @@
+name: Build LocalImmersion APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Unpack LocalImmersion-android.zip
+        run: |
+          mkdir -p extracted
+          unzip -q LocalImmersion-android.zip -d extracted
+          top_entries=$(ls -1 extracted)
+          count=$(echo "$top_entries" | wc -l)
+          if [ "$count" -eq 1 ] && [ -d "extracted/$top_entries" ]; then
+            cp -rn "extracted/$top_entries"/. .
+          else
+            cp -rn extracted/. .
+          fi
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Make gradlew executable and build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: LocalImmersion-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
 
